@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>watch.js: running…</title>
+    <style>
+      body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; }
+      li { margin: 4px 0; }
+      .ok { color: #2a6e3c; }
+      .bad { color: #a33a3a; font-weight: 600; }
+      iframe { width: 420px; height: 120px; border: 1px solid #ddd; display: block; margin: 12px 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Watch for a code (content/watch.js)</h1>
+    <p>
+      Each case is a small sign-in page in a frame, with <code>chrome</code> stood in for: tug "receives" a text a
+      moment after the page is up. Serve the <code>extension/</code> folder over http and open this page; it takes
+      about a minute. The title ends in the result.
+    </p>
+    <ol id="out"></ol>
+    <script>
+      // Each case: the page, where the caret goes, what tug answers, and what must be true after.
+      const NEW = () => new Date(Date.now()).toISOString();
+      const OLD = () => new Date(Date.now() - 60000).toISOString();
+      const CASES = [
+        {
+          name: "caret in a one-time-code box: filled without a click",
+          html: `<input type="email" id="e"><input autocomplete="one-time-code" id="otp">`,
+          focus: "#otp",
+          check: (d, w) => d.getElementById("otp").value === "002324" && w.__fills === 1 && !d.getElementById("tug-extension-suggest"),
+        },
+        {
+          name: "a code box without the caret: offered beside the box, not filled",
+          html: `<button id="b">x</button><label>Código SMS <input id="c" inputmode="numeric"></label>`,
+          focus: "#b",
+          check: (d, w) => d.getElementById("c").value === "" && !!d.getElementById("tug-extension-suggest") && w.__fills === 0,
+        },
+        {
+          name: "a code from before the box was there is never used",
+          html: `<input autocomplete="one-time-code" id="otp">`,
+          focus: "#otp",
+          at: OLD,
+          check: (d, w) => d.getElementById("otp").value === "" && w.__fills === 0 && w.__polls > 0,
+        },
+        {
+          name: "a sign-in page with a user name and password: tug is never asked",
+          html: `<input name="username" id="u"><input type="password" name="pin" id="p">`,
+          focus: "#p",
+          check: (d, w) => w.__polls === 0 && d.getElementById("p").value === "",
+        },
+        {
+          name: "a Portuguese bank label: filled",
+          html: `<label for="k">Introduza a chave de confirmação enviada por SMS</label><input id="k">`,
+          focus: "#k",
+          check: (d, w) => d.getElementById("k").value === "002324",
+        },
+        {
+          name: "one box per digit: a fill is asked for",
+          html: `<div>${'<input maxlength="1" inputmode="numeric">'.repeat(6)}</div>`,
+          focus: "input",
+          check: (d, w) => w.__fills === 1,
+        },
+        {
+          name: "set to always offer: the caret's box is offered, not filled",
+          html: `<input autocomplete="one-time-code" id="otp">`,
+          focus: "#otp",
+          mode: "suggest",
+          check: (d, w) => d.getElementById("otp").value === "" && !!d.getElementById("tug-extension-suggest"),
+        },
+        {
+          name: "set to off: tug is never asked",
+          html: `<input autocomplete="one-time-code" id="otp">`,
+          focus: "#otp",
+          mode: "off",
+          check: (d, w) => w.__polls === 0,
+        },
+        {
+          name: "a box that already holds something else is left alone",
+          html: `<input autocomplete="one-time-code" id="otp" value="hello">`,
+          focus: "#otp",
+          check: (d, w) => d.getElementById("otp").value === "hello" && w.__fills === 0,
+        },
+        {
+          name: "search, promo and card boxes are not code boxes",
+          html: `<input type="search" placeholder="Pesquisar código postal" id="s"><label>Promo code <input id="p"></label><label>Card security code <input id="v"></label>`,
+          focus: "#p",
+          check: (d, w) => w.__polls === 0,
+        },
+      ];
+
+      const out = document.getElementById("out");
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      async function run(c) {
+        const frame = document.createElement("iframe");
+        document.body.appendChild(frame);
+        const w = frame.contentWindow;
+        const d = frame.contentDocument;
+        d.open();
+        d.write(`<!doctype html><meta charset="utf-8"><body>${c.html}</body>`);
+        d.close();
+        // A test runner's window is rarely the one in front; the real check is the browser's own.
+        d.hasFocus = () => true;
+        w.__polls = 0;
+        w.__fills = 0;
+        const code = { code: "002324", from: "Banco", app: "Messages" };
+        let arrived = null;
+        // What the service worker would answer, with tug behind it.
+        w.chrome = {
+          runtime: {
+            lastError: undefined,
+            sendMessage(msg, cb) {
+              if (msg.type === "tug-watch-poll") {
+                w.__polls++;
+                cb(arrived ? { ...code, received_at: arrived } : { error: "not_found" });
+              } else if (msg.type === "tug-watch-fill") {
+                w.__fills++;
+                const a = d.activeElement;
+                if (a instanceof w.HTMLInputElement && a.maxLength !== 1) a.value = code.code;
+                cb({ how: "field" });
+              }
+            },
+          },
+          storage: { local: { get: (_k, cb) => cb({ autoFill: c.mode || "auto" }) } },
+        };
+        frame.focus();
+        w.focus();
+        const s = d.createElement("script");
+        s.src = "../content/watch.js";
+        await new Promise((r) => {
+          s.onload = r;
+          d.body.appendChild(s);
+        });
+        d.querySelector(c.focus)?.focus();
+        await wait(1200);
+        arrived = (c.at || NEW)();
+        await wait(4200);
+        let ok = false;
+        try {
+          ok = !!c.check(d, w);
+        } catch (e) {
+          ok = false;
+        }
+        const li = document.createElement("li");
+        li.className = ok ? "ok" : "bad";
+        li.textContent = `${ok ? "ok" : "FAILED"}: ${c.name} (asked ${w.__polls}, fills ${w.__fills})`;
+        out.appendChild(li);
+        frame.remove();
+        return ok;
+      }
+
+      (async () => {
+        let failed = 0;
+        for (const c of CASES) if (!(await run(c))) failed++;
+        document.title = failed ? `watch.js: ${failed} FAILED` : `watch.js: all ${CASES.length} ok`;
+      })();
+    </script>
+  </body>
+</html>

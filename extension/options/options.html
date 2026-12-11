@@ -33,6 +33,20 @@
       </section>
 
       <section class="card">
+        <h2>When a code arrives</h2>
+        <p class="muted">While a sign-in page is showing a box for a verification code, tug can watch for the text and put the code in for you.</p>
+        <p>
+          <label for="auto-fill"><strong>On a page waiting for a code</strong></label><br />
+          <select id="auto-fill" data-auto-fill>
+            <option value="auto">Fill it in when the caret is in the code box, otherwise offer it</option>
+            <option value="suggest">Always offer it: a "Fill" button beside the box</option>
+            <option value="off">Do nothing until I ask (right-click or the shortcut)</option>
+          </select>
+        </p>
+        <p class="muted">Only codes that arrive while the box is there are used, and only in the tab in front.</p>
+      </section>
+
+      <section class="card">
         <h2>What it does</h2>
         <ul class="features">
           <li>

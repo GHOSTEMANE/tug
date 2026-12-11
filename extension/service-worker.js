@@ -1,6 +1,11 @@
-// "Fill code from iPhone": the right-click item on a text field and the keyboard shortcut.
-// Both are gestures on the tab in front, so activeTab is all the page access the extension has:
-// it never reads pages on its own.
+// "Fill code from iPhone": the right-click item on a text field and the keyboard shortcut, both
+// gestures on the tab in front.
+//
+// Watch for a code (content/watch.js) is the part that works unasked: while a page shows a box
+// that is plainly for a verification code, that page asks here every few seconds whether tug has
+// a new one, and a new code is filled in or offered beside the box. The page's script only ever
+// gets a code through these two messages, and the filling is done from here, with a code fetched
+// from tug at that moment.
 //
 // Texts from the popup are sent here too: the popup closes as soon as the person clicks into tug
 // to answer its card, so the wait can't live there (see sendText below).
@@ -11,6 +16,61 @@ import { fillCodeInPage, showToastInPage } from "./lib/page.js";
 import { LAST_TEXT, MESSAGE_SEND_TEXT } from "./lib/texts.js";
 
 const MENU_ID = "fill-code";
+const WATCH_POLL = "tug-watch-poll";
+const WATCH_FILL = "tug-watch-fill";
+
+// Only this extension's own content script, in a tab, may ask.
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id || sender.tab?.id == null) return false;
+  if (msg?.type === WATCH_POLL) {
+    void watchPoll().then(sendResponse);
+    return true;
+  }
+  if (msg?.type === WATCH_FILL) {
+    void watchFill(sender.tab.id, sender.frameId ?? 0).then(sendResponse);
+    return true;
+  }
+  return false;
+});
+
+/** The newest code and when it arrived, or why there isn't one. Never copies. */
+async function watchPoll() {
+  try {
+    const c = await tug.latestCode(false);
+    return { code: c.code, from: c.from, app: c.app, received_at: c.received_at };
+  } catch (e) {
+    return { error: e instanceof TugError ? e.code : "failed" };
+  }
+}
+
+/** Fill the focused code box in the frame that asked, and say so on the page. */
+async function watchFill(tabId, frameId) {
+  let code;
+  try {
+    code = await tug.latestCode(false);
+  } catch (e) {
+    return { error: e instanceof TugError ? e.code : "failed" };
+  }
+  let how = "none";
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [frameId] },
+      func: fillCodeInPage,
+      args: [code.code],
+    });
+    how = result?.result ?? "none";
+  } catch {
+    return { error: "failed" };
+  }
+  if (how !== "none") {
+    await toast(tabId, {
+      tone: "success",
+      title: `Filled ${groupCode(code.code)}`,
+      detail: `From ${codeSource(code.from, code.app)}`,
+    });
+  }
+  return { how };
+}
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type !== MESSAGE_SEND_TEXT || sender.id !== chrome.runtime.id) return false;

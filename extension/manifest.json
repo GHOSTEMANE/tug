@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "tug",
   "short_name": "tug",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Your iPhone's verification codes, texts and music in the browser, from the tug app on your Windows PC.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -18,6 +18,16 @@
     "activeTab",
     "scripting",
     "storage"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content/watch.js"],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
+    }
   ],
   "background": {
     "service_worker": "service-worker.js",

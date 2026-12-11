@@ -25,10 +25,25 @@ extension ──native messaging──► bin\tug.exe (native host) ──named 
   → `bin\browser-host.json`, from `src-tauri/windows/`). The portable exe doesn't, so the
   extension needs the installed tug.
 
+## Watch for a code
+
+While a page shows a box that is plainly for a verification code (`autocomplete="one-time-code"`,
+one box per digit, or a label such as "verification code", "código SMS", "chave de confirmação"),
+`content/watch.js` asks tug every 3 seconds, for at most 3 minutes, whether a code has arrived
+**since the box appeared**. A new code is filled in when the caret is in the box, and otherwise
+offered as a small **Fill 482 913** button beside it. Only the tab in front asks, password, search,
+card and promo boxes never count, and a box that already holds something else is left alone.
+Options › When a code arrives chooses between filling, always offering, and off.
+
+It needs tug's **Verification codes** switch on (Settings › Developer tools), like the right-click
+Fill, and it stays inside tug's 60 reads a minute.
+
 ## Permissions
 
-`nativeMessaging`, `contextMenus`, `activeTab`, `scripting`, `storage`. No host permissions and no
-content scripts: a page is touched only when you ask to fill a code on it.
+`nativeMessaging`, `contextMenus`, `activeTab`, `scripting`, `storage`, and host access to all
+sites for the one content script (`content/watch.js`), which looks only at input boxes and their
+labels. A code reaches a page only while that page shows a code box, and only if it arrived after
+the box did.
 
 `storage` is `chrome.storage.session` only (memory, gone when the browser closes): who the last
 text from the popup went to and how it went, so the popup can say so after it closed for tug's
@@ -76,6 +91,13 @@ On Windows, with tug installed and running, check the registration and one call 
 powershell -ExecutionPolicy Bypass -File extension\test\host-check.ps1
 ```
 
+Watch for a code, against ten small sign-in pages with `chrome` stood in for (serve `extension/`
+over http and open the page; the title ends in the result):
+
+```bash
+python -m http.server 8765 --directory extension   # then open http://localhost:8765/test/watch.html
+```
+
 The first runs in `npm run check`. The second (Fill code against sign-in pages shaped like real
 ones, and the toast) needs Playwright with Chromium, which isn't a project dependency.
 
@@ -87,6 +109,7 @@ ones, and the toast) needs Playwright with Chromium, which isn't a project depen
 | `service-worker.js` | The right-click item and the shortcut: get the code, fill it, show the toast |
 | `lib/tug.js` | The one way to tug: a native message per call |
 | `lib/format.js` | Pure helpers (code grouping, ages, error wording), unit-tested |
+| `content/watch.js` | The content script: spot a code box, ask for new codes while it's there, fill or offer |
 | `lib/page.js` | Injected into the page on a gesture: find the code field and fill it; the toast |
 | `lib/mock.js` | Made-up answers for `?mock=` previews |
 | `popup/`, `options/` | The toolbar popup and the options page |

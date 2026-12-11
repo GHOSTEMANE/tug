@@ -87,3 +87,12 @@ try {
 }
 
 if (mock) void check();
+
+// When a code arrives: read by content/watch.js on each page (chrome.storage.local, this browser only).
+const autoFill = document.querySelector("[data-auto-fill]");
+if (autoFill && globalThis.chrome?.storage?.local) {
+  chrome.storage.local.get("autoFill", (v) => {
+    autoFill.value = v?.autoFill || "auto";
+  });
+  autoFill.addEventListener("change", () => void chrome.storage.local.set({ autoFill: autoFill.value }));
+}
