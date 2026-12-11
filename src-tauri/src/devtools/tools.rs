@@ -178,8 +178,8 @@ fn newest_code(store: &Store, live: Option<&str>, since: i64) -> Result<Option<F
     let items = notifications
         .iter()
         .map(|n| {
-            let text = if n.message.is_empty() { &n.subtitle } else { &n.message };
-            (n.received_at, text.as_str(), (n.title.clone(), notification_app(n)))
+            let text = crate::codes::notification_text(&n.message, &n.subtitle);
+            (n.received_at, text, (n.title.clone(), notification_app(n)))
         })
         .chain(messages.iter().filter(|m| m.direction == Direction::In).map(|m| {
             (

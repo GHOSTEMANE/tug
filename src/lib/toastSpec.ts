@@ -7,7 +7,7 @@
 
 import type { Contact, PhoneNotification, SmsMessage, ToastSpec } from "../types/protocol";
 import { appLabel, canClear, cleanName, groupConversations, isConversation, threadKey } from "./format";
-import { findCode } from "./codes";
+import { findNotificationCode } from "./codes";
 import { suggestReplies, type ReplyOptions } from "./smartReplies";
 import { toastKind } from "./sharePrivacy";
 
@@ -85,7 +85,7 @@ export function toastSpec(
     replyTo: reply.to,
     open: reply.ambiguous,
     markRead: conversation && !ringing,
-    code: findCode(n.message || n.subtitle)?.code ?? null,
+    code: findNotificationCode(n)?.code ?? null,
     callBack: n.category === "missedCall" && n.live && n.removedAt == null && n.flags.positiveAction,
     clear: canClear(n),
     // Only where a typed reply could go: no reply box (a group, a ringing call, an unknown

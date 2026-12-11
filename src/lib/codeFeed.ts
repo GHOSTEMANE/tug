@@ -8,7 +8,7 @@
 // unit-tested. Keys match `groupConversations`, so opening a row lands on the right conversation.
 
 import type { Contact, PhoneNotification, SmsMessage } from "../types/protocol";
-import { findCode, type FoundCode } from "./codes";
+import { findCode, findNotificationCode, type FoundCode } from "./codes";
 import { MESSAGES_APP, cleanName, formatAddress, isConversation, threadKey } from "./format";
 import { isAddressLike } from "./address";
 
@@ -67,7 +67,7 @@ function notificationCodes(notifications: PhoneNotification[]): NoteCode[] {
   const out: NoteCode[] = [];
   for (const n of notifications) {
     if (n.appId !== MESSAGES_APP || !isConversation(n)) continue;
-    const found = findCode(n.message || n.subtitle);
+    const found = findNotificationCode(n);
     if (found) out.push({ conversationKey: threadKey(n), code: found.code, at: n.receivedAt });
   }
   return out;
@@ -147,7 +147,7 @@ export function newestCode(
   let best: { code: string; at: number; from: PhoneNotification[] } | null = null;
   for (const n of notifications) {
     if (n.receivedAt < since) continue;
-    const found = findCode(n.message || n.subtitle);
+    const found = findNotificationCode(n);
     if (found && (!best || n.receivedAt > best.at)) best = { code: found.code, at: n.receivedAt, from: [n] };
   }
   for (const m of messages) {

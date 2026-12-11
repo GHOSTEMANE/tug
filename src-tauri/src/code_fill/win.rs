@@ -241,8 +241,8 @@ fn newest_code(app: &AppHandle) -> Option<(String, String)> {
     let items = notifications
         .iter()
         .map(|n| {
-            let text = if n.message.is_empty() { &n.subtitle } else { &n.message };
-            (n.received_at, text.as_str(), from_note(n))
+            let text = crate::codes::notification_text(&n.message, &n.subtitle);
+            (n.received_at, text, from_note(n))
         })
         .chain(
             messages

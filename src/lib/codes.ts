@@ -111,3 +111,12 @@ export function findCode(text: string | null | undefined): FoundCode | null {
   );
   return bound.length ? pick(one(bound)) : null;
 }
+
+/**
+ * The code in a notification: in its text, or failing that in its subtitle. A mail app's
+ * notification carries the subject as the subtitle, and that is often where the code is
+ * ("483920 is your verification code") while the text is the start of the email.
+ */
+export function findNotificationCode(n: { message?: string | null; subtitle?: string | null }): FoundCode | null {
+  return findCode(n.message) ?? findCode(n.subtitle);
+}

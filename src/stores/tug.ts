@@ -27,7 +27,7 @@ import { DEFAULT_FOCUS, FocusSpell, focusSettingsFrom, focusStatus, focusSummary
 import { isVip, vipIndex } from "../lib/vips";
 import { applyZoom, installZoomShortcuts } from "../lib/zoom";
 import { ToastLimiter } from "../lib/toastLimiter";
-import { findCode } from "../lib/codes";
+import { findCode, findNotificationCode } from "../lib/codes";
 import { codeEntries, codeToastForMessage, newestCode, type CodeEntry } from "../lib/codeFeed";
 import {
   CODE_LIVE_MS,
@@ -290,7 +290,7 @@ export const useTugStore = defineStore("tug", () => {
       appId: n.appId,
       isCall: n.category === "incomingCall",
       isVip: isVip(vips.value, { name: n.title, address }),
-      isCode: findCode(n.message || n.subtitle) !== null,
+      isCode: findNotificationCode(n) !== null,
     };
   }
 
@@ -1246,7 +1246,7 @@ export const useTugStore = defineStore("tug", () => {
     await ready;
     // Pre-existing is backlog, except a gap arrival replayed after a reconnect (queueGapPopup).
     if (n.flags.preExisting && !replayed) return;
-    const code = findCode(n.message || n.subtitle)?.code ?? null;
+    const code = findNotificationCode(n)?.code ?? null;
     // Code fill copies before the pop-up policy: Do not disturb and muted apps hold pop-ups only.
     // A replay (reconnect backlog) is never copied.
     const copied = await autoCopyCode(code, n.receivedAt, { replayed });

@@ -17,6 +17,11 @@
   /** A code this much older than the watch still counts (the text can beat the page's own render). */
   const SLACK_MS = 5000;
   const SETTING = "autoFill"; // "auto" (default) | "suggest" | "off"
+  /** The button's words follow the browser's language: Portuguese, otherwise English. */
+  const PT = /^pt\b/i.test(navigator.language || "");
+  const WORDS = PT
+    ? { fill: "Preencher", from: "de", phone: "do seu iPhone", label: (c) => `Preencher o código ${c} do seu iPhone` }
+    : { fill: "Fill", from: "from", phone: "from your iPhone", label: (c) => `Fill the code ${c} from your iPhone` };
 
   const TEXTISH = new Set(["", "text", "tel", "number", "password", "search"]);
   // What a code box is called, in English and Portuguese/Spanish (bank pages).
@@ -147,10 +152,10 @@
         .by { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: ${c.soft}; margin-left: auto; }
       </style>
       <button type="button"><span class="code"></span><span class="from"></span><span class="by">tug</span></button>`;
-    root.querySelector(".code").textContent = `Fill ${group(code)}`;
-    root.querySelector(".from").textContent = from ? `from ${from}` : "from your iPhone";
+    root.querySelector(".code").textContent = `${WORDS.fill} ${group(code)}`;
+    root.querySelector(".from").textContent = from ? `${WORDS.from} ${from}` : WORDS.phone;
     const button = root.querySelector("button");
-    button.setAttribute("aria-label", `Fill the code ${code} from your iPhone`);
+    button.setAttribute("aria-label", WORDS.label(code));
     // mousedown, so the page's own blur handlers don't run first and move things about.
     button.addEventListener("mousedown", (e) => e.preventDefault());
     button.addEventListener("click", () => {
@@ -181,7 +186,9 @@
     if (!field.isConnected || !usable(field)) return;
     field.focus();
     // The service worker fetches the code from tug itself and fills the focused box in this frame.
-    await ask("tug-watch-fill");
+    const done = await ask("tug-watch-fill");
+    // The code is in: nothing left to wait for (focusing the box again starts a new watch).
+    if (done?.how && done.how !== "none") stop();
   };
 
   const offer = async (code) => {

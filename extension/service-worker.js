@@ -63,10 +63,11 @@ async function watchFill(tabId, frameId) {
     return { error: "failed" };
   }
   if (how !== "none") {
+    const pt = /^pt\b/i.test(chrome.i18n?.getUILanguage?.() || navigator.language || "");
     await toast(tabId, {
       tone: "success",
-      title: `Filled ${groupCode(code.code)}`,
-      detail: `From ${codeSource(code.from, code.app)}`,
+      title: `${pt ? "Código preenchido:" : "Filled"} ${groupCode(code.code)}`,
+      detail: `${pt ? "De" : "From"} ${codeSource(code.from, code.app)}`,
     });
   }
   return { how };

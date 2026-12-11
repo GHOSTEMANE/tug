@@ -11,7 +11,7 @@
 // UNKNOWN: everyone else. Only Messages (SMS/iMessage) is filtered; other chat apps are as before.
 
 import type { Contact, PhoneNotification, SmsMessage } from "../types/protocol";
-import { findCode } from "./codes";
+import { findNotificationCode } from "./codes";
 import { MESSAGES_APP, cleanName, isConversation, nameKey, type Conversation, type Thread } from "./format";
 import { isAddressLike, normalizeAddress, numberTail } from "./address";
 
@@ -128,5 +128,5 @@ export function threadCounts(t: Pick<Thread, "appId" | "items">, index: SenderIn
  */
 export function senderMayToast(n: PhoneNotification, index: SenderIndex): boolean {
   if (n.appId !== MESSAGES_APP || !isConversation(n) || isKnownTo(index, n.title)) return true;
-  return findCode(n.message || n.subtitle) !== null;
+  return findNotificationCode(n) !== null;
 }

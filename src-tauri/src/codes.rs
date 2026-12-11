@@ -214,9 +214,35 @@ pub fn find_code(text: &str) -> Option<FoundCode> {
     one(&bound)
 }
 
+/// The part of a notification to look for a code in: its text, unless only the subtitle has one.
+/// A mail app's notification carries the subject as the subtitle, often with the code in it.
+/// Mirrors `findNotificationCode` in `src/lib/codes.ts`.
+pub fn notification_text<'a>(message: &'a str, subtitle: &'a str) -> &'a str {
+    if message.is_empty() || (find_code(message).is_none() && find_code(subtitle).is_some()) {
+        subtitle
+    } else {
+        message
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_code_in_the_subject_of_an_email() {
+        let subject = "483920 is your verification code";
+        assert_eq!(
+            notification_text("Hi, use the code above to sign in.", subject),
+            subject
+        );
+        assert_eq!(notification_text("", subject), subject);
+        assert_eq!(
+            notification_text("Your code is 551204", "Sign in"),
+            "Your code is 551204"
+        );
+        assert_eq!(notification_text("See you at 8", "Dinner"), "See you at 8");
+    }
 
     #[test]
     fn agrees_with_the_shared_cases() {

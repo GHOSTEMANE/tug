@@ -96,3 +96,17 @@ if (autoFill && globalThis.chrome?.storage?.local) {
   });
   autoFill.addEventListener("change", () => void chrome.storage.local.set({ autoFill: autoFill.value }));
 }
+
+// The same card in Portuguese when the browser is.
+if (/^pt\b/i.test(navigator.language || "")) {
+  const pt = {
+    title: "Quando chega um código",
+    intro: "Enquanto uma página mostra uma caixa para um código de verificação, o tug pode esperar pela mensagem e colocar o código por si.",
+    label: "Numa página à espera de um código",
+    auto: "Preencher quando o cursor está na caixa do código; caso contrário, sugerir",
+    suggest: "Sugerir sempre: um botão «Preencher» junto à caixa",
+    off: "Não fazer nada até eu pedir (clique direito ou atalho)",
+    note: "Só são usados códigos que chegam enquanto a caixa está visível, e só no separador em primeiro plano.",
+  };
+  for (const el of document.querySelectorAll("[data-af]")) el.textContent = pt[el.dataset.af] ?? el.textContent;
+}

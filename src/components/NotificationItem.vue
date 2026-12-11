@@ -7,7 +7,7 @@ import { textContent } from "../lib/messageType";
 import { mayHaveWebsite, webLinkFor, type WebLink } from "../lib/weblinks";
 import { useCallButtonGate } from "../lib/useCallButtonGate";
 import type { PhoneNotification } from "../types/protocol";
-import { findCode } from "../lib/codes";
+import { findNotificationCode } from "../lib/codes";
 import { smartChips } from "../lib/smartActions";
 import AppAvatar from "./AppAvatar.vue";
 import CodeChip from "./CodeChip.vue";
@@ -34,7 +34,7 @@ const webLink = computed<WebLink | null>(() => {
 const content = computed(() => (props.n.appId === MESSAGES_APP && props.n.message ? textContent(props.n.message) : null));
 const hasChip = computed(() => !!content.value && (!!content.value.media || content.value.unreadable));
 // A one-time code in any app's notification (a WhatsApp or bank code in a stack): one click to copy.
-const code = computed(() => findCode(props.n.message || props.n.subtitle));
+const code = computed(() => findNotificationCode(props.n));
 const messageText = computed(() => (hasChip.value ? (content.value?.text ?? "") : props.n.message));
 // A link, number, address or parcel number in it (lib/smartActions): up to two chips, never the
 // page the Open button already goes to (and never the code: CodeChip has that).

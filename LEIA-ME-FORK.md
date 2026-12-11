@@ -31,10 +31,13 @@ npm run build:release
 
 O instalador fica em `src-tauri/target/release/bundle/nsis/`.
 
-Atenção às atualizações: esta versão continua a procurar atualizações do tug oficial. Aceitar uma substitui a deteção alterada pela original. Em Settings, desligue "Download updates automatically" e não carregue em Update, até as alterações estarem no tug oficial.
+Atualizações: esta versão não procura atualizações do tug oficial (a chave de atualizações está vazia em `src-tauri/tauri.conf.json`), para a deteção alterada não ser substituída. Para atualizar, junta-se o tug oficial a este ramo e compila-se de novo.
+
+Códigos por email: numa notificação de uma app de correio do iPhone, o código também é procurado no assunto.
 
 ## Testes feitos
 
 - Deteção: 76 casos (49 originais + 27 novos), iguais em TypeScript e Rust.
+- Os 1451 testes de interface do projeto e a verificação de tipos.
 - Extensão: 10 páginas de exemplo em `extension/test/watch.html`, e os 21 testes originais.
-- Não testado: a aplicação compilada no Windows, nem a extensão a falar com o tug real.
+- Não testado: a aplicação a correr no Windows, nem a extensão a falar com o tug real.
